@@ -1,0 +1,19 @@
+{
+  "tickers": [
+    "AAPL",
+    "MSFT",
+    "GOOG",
+    "META",
+    "NVDA"
+  ],
+  "risk_free_rate": 0.04213000297546387,
+  "delta": 3.376996556851942,
+  "market_caps": {
+    "AAPL": 5040487530496,
+    "MSFT": 3468849577984,
+    "GOOG": 3537475207168,
+    "META": 1604066869248,
+    "NVDA": 3635813810176
+  },
+  "data_source": "yfinance"
+}
