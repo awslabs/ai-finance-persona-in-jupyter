@@ -218,7 +218,7 @@ This will:
    entry point group, pulling in its own dependencies: `jupyter_ai_persona_manager`, `litellm`,
    `QuantLib`, `PyPortfolioOpt`, `nbformat`, `pandas`, `numpy`, and `yfinance`.
 
-Confirm the persona entry point is registered:
+Optional check: Confirm the persona entry point is registered:
 
 ```bash
 python -c "from importlib.metadata import entry_points; print([e.name for e in entry_points(group='jupyter_ai.personas')])"
@@ -248,7 +248,73 @@ Whichever model is selected must have its credentials available to LiteLLM, for 
 
 `list` runs directly against the installed library (`QuantLib` or `PyPortfolioOpt`) and never calls an LLM, as does `doc` when given an exact symbol name. `doc <word problem>`, `run`, and `notebook` call the LLM — `doc` to pick the right symbol, `run`/`notebook` to turn the word problem into a snippet (unless you invoke `run`/`notebook` with no word problem at all, e.g. `run Actual360` / `notebook Actual360`, which need nothing to extract and just call the symbol with no arguments).
 
-## Usage
+## Developer installation
+
+For a developer installation to extend this package, follow the next set of steps.
+
+**Step 1 — development install of Jupyter AI.**
+Download and run the install helper `install.sh` in the `ai-finance-persona-in-jupyter` repository. When prompted, answer `y`
+only for the Claude and `boto3` components; the other ACP agents are not
+needed.
+
+```bash
+chmod a+x install.sh
+./install.sh
+```
+
+**Step 2 — verify Jupyter AI runs.**
+
+```bash
+cd jupyter-ai-devrepo
+source .venv/bin/activate
+just start
+```
+
+JupyterLab should open with the chat panel and the default Jupyternaut persona
+available.
+
+**Step 3 — install FinTyche into the same environment.**
+
+From the `jupyter-ai-devrepo` folder run: 
+
+```bash
+git clone https://github.com/awslabs/ai-finance-persona-in-jupyter.git
+cd ai-finance-persona-in-jupyter
+uv pip install -e .
+```
+
+This registers `FinTychePersona` on the `jupyter_ai.personas` entry
+point and pulls in its dependencies (the persona manager, LiteLLM, QuantLib,
+PyPortfolioOpt, nbformat, pandas, NumPy).
+
+**Step 4 — confirm registration (optional).**
+
+```bash
+python -c "from importlib.metadata import entry_points; \
+print([e.name for e in entry_points(group='jupyter_ai.personas')])"
+```
+
+You should see `fintyche` in the list. Restart JupyterLab (or run
+`/refresh-personas` in the chat), and FinTyche will appear in the
+persona dropdown.
+
+**Step 5 — configure a model.**
+Models may be added to Jupyter AI through the `Settings --> Jupyternaut settings` dropdown. The instructions on the settings page are self-explanatory. These models are used by FinTyche, which advertises a small, provider-agnostic list of LiteLLM model IDs in its picker. If needed, you may override the list with the `FINTYCHE_MODELS` environment variable—a comma-separated list of `id` or `id:label` entries (though this is mostly unnecessary):
+
+```bash
+export FINTYCHE_MODELS="anthropic/claude-3-5-sonnet-20241022:Claude Sonnet,\
+openai/gpt-4o:GPT-4o,ollama/llama3.1:Llama 3.1 (local)"
+```
+
+Whichever model is selected must have its credentials available to LiteLLM (for example `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`). If none is selected, FinTyche falls back to Jupyter AI's globally configured model.
+
+**Optional extras.**
+
+```bash
+uv pip install -e ".[test]"          # test dependencies; then run: pytest
+```
+
+## Usage from the command line
 
 Mention `@FinTyche` in the Jupyter AI chat panel:
 
