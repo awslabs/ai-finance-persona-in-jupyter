@@ -15,10 +15,12 @@ import builtins
 import inspect
 import io
 import os
+import re
 from contextlib import redirect_stdout
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from .snippet_checks import explain_missing_name, parse_snippet
 from .market_data import (
     EXCEPTION_BUILTINS,
     YFINANCE_MISSING_MESSAGE,
@@ -213,9 +215,15 @@ def run_snippet(code: str) -> tuple[Any, str]:
         # defined`, which reads like a code bug rather than a broken install.
         raise QuantLibUnavailable(YFINANCE_MISSING_MESSAGE)
 
+    # A syntax error quotes the bad line; a missing library name is reported
+    # with every other unknown name in the code and the closest real ones.
+    tree, compiled = parse_snippet(code)
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        exec(code, namespace)  # noqa: S102 - restricted builtins above
+        try:
+            exec(compiled, namespace)  # noqa: S102 - restricted builtins above
+        except AttributeError as e:
+            raise explain_missing_name(e, tree, ql, ("ql", "QuantLib"), "QuantLib")
     if "result" not in namespace:
         raise ValueError(
             "The generated code ran but never assigned a `result` variable, so "
@@ -286,3 +294,98 @@ def create_notebook(
     with open(path, "w", encoding="utf-8") as f:
         nbf.write(nb, f)
     return path
+
+
+# How to build the argument types QuantLib constructors ask for. A `TypeError`
+# names the C++ type ("argument 2 of type 'Handle< YieldTermStructure > const &'"),
+# which says nothing about which Python call produces one.
+_TYPE_HINTS: tuple[tuple[str, str, str], ...] = (  # (type, pattern in signature, how to build)
+    ("QuoteHandle", r"QuoteHandle|Handle< Quote >", "ql.QuoteHandle(ql.SimpleQuote(spot))"),
+    (
+        "YieldTermStructureHandle",
+        r"YieldTermStructureHandle|Handle< YieldTermStructure >",
+        "ql.YieldTermStructureHandle(ql.FlatForward(eval_date, rate, ql.Actual365Fixed()))",
+    ),
+    (
+        "BlackVolTermStructureHandle",
+        r"BlackVolTermStructureHandle|Handle< BlackVolTermStructure >",
+        "ql.BlackVolTermStructureHandle(ql.BlackConstantVol(eval_date, ql.NullCalendar(), vol, ql.Actual365Fixed()))",
+    ),
+    (
+        "GeneralizedBlackScholesProcess",
+        r"GeneralizedBlackScholesProcess",
+        "ql.BlackScholesMertonProcess(spot_handle, dividend_handle, rate_handle, vol_handle)",
+    ),
+    ("StrikedTypePayoff", r"StrikedTypePayoff", "ql.PlainVanillaPayoff(ql.Option.Call, strike)"),
+    (
+        "Exercise",
+        r"\bExercise\b",
+        "ql.EuropeanExercise(maturity_date) or ql.AmericanExercise(eval_date, maturity_date)",
+    ),
+    (
+        "DateVector",
+        r"DateVector|std::vector< Date",
+        "a Python list of ql.Date, e.g. [ql.Date(3, 1, 2027), ql.Date(3, 2, 2027)]",
+    ),
+    ("Average::Type", r"Average::Type", "ql.Average.Geometric or ql.Average.Arithmetic"),
+    (
+        "Barrier::Type",
+        r"Barrier::Type",
+        "ql.Barrier.DownOut, ql.Barrier.DownIn, ql.Barrier.UpOut or ql.Barrier.UpIn",
+    ),
+    (
+        "UnitedStates::Market",
+        r"UnitedStates::Market",
+        "ql.UnitedStates.NYSE, as in ql.UnitedStates(ql.UnitedStates.NYSE)",
+    ),
+    ("Compounding", r"\bCompounding\b", "ql.Continuous, ql.Compounded or ql.Simple"),
+    (
+        "Frequency",
+        r"\bFrequency\b",
+        "ql.Annual, ql.Semiannual, ql.Quarterly, ql.Monthly or ql.NoFrequency",
+    ),
+    (
+        "DayCounter",
+        r"\bDayCounter\b",
+        "ql.Actual365Fixed(), ql.Actual360() or ql.Thirty360(ql.Thirty360.BondBasis)",
+    ),
+    (
+        "Calendar",
+        r"\bCalendar\b",
+        "ql.TARGET(), ql.NullCalendar() or ql.UnitedStates(ql.UnitedStates.NYSE)",
+    ),
+)
+
+_INIT_DOC_RE = re.compile(r"^__init__\((?:\w+ self,? ?)?(?P<args>.*)\) -> (?P<cls>\w+)$")
+
+
+def signature_help(name: str) -> tuple[list[str], list[str]]:
+    """`(calls, hints)` for `ql.<name>`: every way to call it, with argument
+    names and types, and how to build the QuantLib types those arguments need
+    (`"QuoteHandle: ql.QuoteHandle(ql.SimpleQuote(spot))"`). Empty if `name` is
+    unknown.
+
+    SWIG classes carry one `__init__(...)` line per C++ overload in their
+    docstring; that is far more useful than `inspect.signature`, which for an
+    overloaded constructor is just `(self, *args)`.
+    """
+    try:
+        ql = _load_quantlib()
+    except QuantLibUnavailable:
+        return [], []
+    obj = getattr(ql, name, None)
+    if obj is None:
+        return [], []
+    calls: list[str] = []
+    if inspect.isclass(obj):
+        for raw in (inspect.getdoc(obj.__init__) or "").splitlines():
+            m = _INIT_DOC_RE.match(raw.strip())
+            if m:
+                calls.append(f"ql.{name}({m['args']})")
+    if not calls:
+        doc = get_doc(name)
+        if doc is not None:
+            calls.append(f"ql.{name}{doc.signature}")
+    text = "\n".join(calls)
+    hints = [f"{label}: {how}" for label, pattern, how in _TYPE_HINTS if re.search(pattern, text)]
+    return calls, hints

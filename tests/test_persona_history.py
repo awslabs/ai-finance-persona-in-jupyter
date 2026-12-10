@@ -203,10 +203,18 @@ def test_append_pair_trims_to_hard_cap():
 _SONNET = {"max_input_tokens": 200000, "max_output_tokens": 64000}
 
 
-def test_budget_reserves_output_capped(monkeypatch):
+def test_budget_reserves_the_chat_max_tokens(monkeypatch):
     monkeypatch.setattr(litellm, "get_model_info", lambda m: dict(_SONNET))
     q = _make_persona()
-    # single margin: window minus the reply reserve, and the 64k output is capped
+    # single margin: window minus the max_tokens a chat call sends
+    assert q._model_token_budget("any", {}) == 200000 - core._OUTPUT_TOKENS["chat"]
+
+
+def test_budget_caps_the_reserve_when_no_max_tokens_is_sent(monkeypatch):
+    monkeypatch.setenv("FINTYCHE_MAX_TOKENS", "0")
+    monkeypatch.setattr(litellm, "get_model_info", lambda m: dict(_SONNET))
+    q = _make_persona()
+    # the 64k output is capped
     assert q._model_token_budget("any", {}) == 200000 - core._RESPONSE_RESERVE_CAP
 
 

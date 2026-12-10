@@ -50,6 +50,7 @@ from typing import Any, Optional
 
 from .backends import _BACKENDS, _COMMAND_ALIASES, LibraryBackend
 from .market_data import uses_yf
+from .snippet_checks import failing_line
 
 FINTYCHE_SYSTEM_PROMPT_PATH = (
     Path(__file__).resolve().parent / "skills" / "system_prompt.md"
@@ -65,6 +66,22 @@ _MODEL_CONTEXT_FALLBACK = 32000  # assumed input window when litellm can't say
 _RESPONSE_TOKEN_RESERVE = 2048  # reply room when the model's output size is unknown
 _RESPONSE_RESERVE_CAP = 8192  # cap the reply reserve so a huge output window (e.g.
 #                               64k) doesn't swallow most of the budget
+
+# How long a reply may be (`max_tokens`). Not sending one leaves the provider's
+# default, which on Bedrock cut replies off at 4,096 tokens. Asking for the
+# model's full output size on every call has its own cost: Bedrock reserves
+# input + max_tokens against the tokens-per-minute quota when a call starts, so
+# a large value throttles early. So each kind of call asks for what its replies
+# need, at most the model's own limit, and a call that is cut off anyway is
+# retried once at the model's limit (`_acompletion`). A max_tokens in the
+# model's own parameters, or `FINTYCHE_MAX_TOKENS`, is used as given instead.
+_OUTPUT_TOKENS = {
+    "code": 16384,  # writing or fixing a snippet (reasoning models think first)
+    "chat": 16384,  # a streamed chat reply
+    "short": 4096,  # a small JSON answer: which symbol, run or not
+}
+_MAX_TOKENS_ENV = "FINTYCHE_MAX_TOKENS"  # a number for every call; 0 sends none
+
 _MIN_HISTORY_PAIRS = 6  # always keep at least this many recent pairs, budget aside
 _HISTORY_HARD_CAP_PAIRS = 200  # absolute ceiling, and the in-memory store cap
 # Upper bound on code/result/traceback text stored in one execution record, so a
@@ -128,6 +145,21 @@ _MODE_MANUAL = "manual"
 
 _DEFAULT_EXECUTION_MODE = _MODE_ASK
 
+# Auto mode fixes and re-runs failed code this many times on its own;
+# `FINTYCHE_MAX_AUTO_FIXES` overrides it (0 turns it off).
+_DEFAULT_MAX_AUTO_FIXES = 2
+_MAX_AUTO_FIXES_ENV = "FINTYCHE_MAX_AUTO_FIXES"
+
+
+def _env_int(name: str) -> Optional[int]:
+    """Environment variable `name` as a number of at least 0, or None if it is
+    unset or not a number."""
+    raw = os.environ.get(name, "").strip()
+    try:
+        return max(0, int(raw)) if raw else None
+    except ValueError:
+        return None
+
 
 # Appended to the chat system prompt so a reply that names a command describes
 # what will actually happen next. In ask mode FinTyche asks whether to run it
@@ -188,12 +220,97 @@ _SUGGESTED_RUN_RE = re.compile(
 _POSTED_CODE_RES = (
     re.compile(
         r"\*\*Error running the generated code for `(?P<name>[\w.]+)`:\*\* "
-        r"(?P<error>[^\n]*)\n\n```python\n(?P<code>.*?)\n```",
+        # The error may span lines (a SWIG message, the "raised at line" note).
+        r"(?P<error>.*?)\n\n```python\n(?P<code>.*?)\n```",
         re.DOTALL,
     ),
     re.compile(r"\*\*`(?P<name>[\w.]+)`\*\* →\n\n```python\n(?P<code>.*?)\n```", re.DOTALL),
     re.compile(r"\*\*Code for `(?P<name>[\w.]+)`:\*\*\n\n```python\n(?P<code>.*?)\n```", re.DOTALL),
 )
+
+
+def _model_max_output(model_id: str) -> Optional[int]:
+    """The model's own output limit, per LiteLLM, or None if it doesn't know."""
+    try:
+        import litellm
+
+        info = litellm.get_model_info(model_id) or {}
+    except Exception:  # unknown model, missing litellm, lookup failure
+        return None
+    # Not `max_tokens`: for some models LiteLLM's table holds the input size there.
+    value = info.get("max_output_tokens")
+    if not value or value >= (info.get("max_input_tokens") or float("inf")):
+        # Unknown, or listed as the whole window (Llama 3, Cohere Command on
+        # Bedrock), which is more than Bedrock lets them write.
+        return None
+    return int(value)
+
+
+def _thinking_budget(model_id: str, model_kwargs: dict) -> int:
+    """Tokens the model may spend thinking before it answers, which count
+    toward max_tokens: `thinking.budget_tokens`, or the budget LiteLLM gives a
+    `reasoning_effort` ("high": 4,096) when it turns it into Claude thinking.
+    0 if there is none. Other models (gpt-oss) get `reasoning_effort` as is,
+    with no budget."""
+    thinking = model_kwargs.get("thinking")
+    if isinstance(thinking, dict) and thinking.get("type") == "enabled":
+        return int(thinking.get("budget_tokens") or 0)
+    effort = model_kwargs.get("reasoning_effort")
+    if "claude" not in model_id.lower() or not isinstance(effort, str) or effort in ("", "none"):
+        return 0
+    try:
+        from litellm import constants
+    except ImportError:
+        return 0
+    name = f"DEFAULT_REASONING_EFFORT_{effort.upper()}_THINKING_BUDGET"
+    return int(getattr(constants, name, 0) or 0)
+
+
+def _output_token_plan(
+    model_id: str, model_kwargs: dict, kind: str
+) -> tuple[dict, Optional[int]]:
+    """The kwargs for a `kind` call (see `_OUTPUT_TOKENS`), and the larger
+    max_tokens to retry with if the reply is cut off (None: no retry).
+
+    A max_tokens the user set, in the model's parameters or
+    `FINTYCHE_MAX_TOKENS`, is sent as is and never raised. Nothing is sent for
+    a model whose limit LiteLLM doesn't know. A thinking budget gets room on
+    top, since Bedrock rejects a max_tokens that isn't above it; if the
+    model's limit, per LiteLLM, leaves no room above the budget, nothing is
+    sent and LiteLLM sizes max_tokens to fit the budget itself.
+    """
+    kwargs = dict(model_kwargs)
+    if kwargs.get("max_tokens") or kwargs.get("max_completion_tokens"):
+        return kwargs, None
+    setting = _env_int(_MAX_TOKENS_ENV)
+    if setting is not None:
+        if setting:
+            kwargs["max_tokens"] = setting
+        return kwargs, None
+    top = _model_max_output(model_id)
+    if top is None:
+        return kwargs, None
+    budget = _thinking_budget(model_id, kwargs)
+    if budget and top <= budget:
+        return kwargs, None
+    kwargs["max_tokens"] = min(_OUTPUT_TOKENS[kind] + budget, top)
+    return kwargs, (top if top > kwargs["max_tokens"] else None)
+
+
+def _finish_reason(response: Any) -> Optional[str]:
+    try:
+        return response.choices[0].finish_reason
+    except (AttributeError, IndexError):
+        return None
+
+
+def _cut_off_note(limit: Optional[int]) -> str:
+    size = f" of {limit:,} tokens" if limit else ""
+    return (
+        f"The model's reply was cut off at its output limit{size} before it "
+        f"finished. Set a larger `max_tokens` for this model, or "
+        f"`{_MAX_TOKENS_ENV}`, or ask for less at once."
+    )
 
 
 def _build_extraction_prompt(label: str, doc: Any, prompt_text: str) -> str:
@@ -208,6 +325,14 @@ def _build_extraction_prompt(label: str, doc: Any, prompt_text: str) -> str:
 # Names of functions an error message blames, e.g. the `market_implied_prior_returns`
 # in "market_implied_prior_returns() missing 1 required positional argument".
 _ERROR_FUNCTION_RE = re.compile(r"\b([A-Za-z_]\w*)\(\)")
+# Classes a constructor error blames: "UnitedStates.__init__() missing ...",
+# SWIG's "overloaded function 'new_FlatForward'" and "in method 'new_BarrierOption'".
+_ERROR_CLASS_RES = (
+    re.compile(r"\b([A-Za-z_]\w*)\.__init__\(\)"),
+    re.compile(r"\bnew_([A-Za-z_]\w*)\b"),
+)
+_MAX_ERROR_SIGNATURE_LINES = 30
+_HINTS_HEADER = "How to build the argument types:"
 
 
 def _error_signatures(backend: "LibraryBackend", error: str) -> list[str]:
@@ -215,10 +340,30 @@ def _error_signatures(backend: "LibraryBackend", error: str) -> list[str]:
 
     The failing call is often a companion function rather than the target
     symbol, and its signature is exactly what the model got wrong, so it is
-    looked up from the library instead of left to the model's memory.
+    looked up from the library instead of left to the model's memory. Names come
+    from the message itself and from the failing line it quotes
+    (`<alias>.<Name>(`). A backend with `signature_help` (QuantLib) lists every
+    constructor overload and how to build its argument types.
     """
+    names = [n for n in _ERROR_FUNCTION_RE.findall(error) if n != "__init__"]
+    for pattern in _ERROR_CLASS_RES:
+        names += pattern.findall(error)
+    names += re.findall(rf"\b{re.escape(backend.module_alias)}\.([A-Za-z_][\w.]*)\s*\(", error)
+    helper = getattr(backend.tools, "signature_help", None)
     lines: list[str] = []
-    for fname in dict.fromkeys(_ERROR_FUNCTION_RE.findall(error)):
+    hints: list[str] = []
+    for fname in dict.fromkeys(names):
+        if helper is not None:
+            # Overloads per class; the "how to build" hints once, at the end.
+            calls, how = helper(fname)
+            lines += calls
+            hints += how
+            continue
+        if "." in fname:
+            doc = backend.tools.get_doc(fname)
+            if doc is not None:
+                lines.append(f"{backend.module_alias}.{doc.name}{doc.signature}")
+            continue
         try:
             entries, _ = backend.tools.list_entries(query=fname, limit=200)
         except Exception:
@@ -229,7 +374,10 @@ def _error_signatures(backend: "LibraryBackend", error: str) -> list[str]:
             doc = backend.tools.get_doc(entry.name)
             if doc is not None:
                 lines.append(f"{backend.module_alias}.{doc.name}{doc.signature}")
-    return lines
+    tail = [_HINTS_HEADER, *(f"  {h}" for h in dict.fromkeys(hints))] if hints else []
+    # Trim overloads rather than the hints when there is too much.
+    room = max(_MAX_ERROR_SIGNATURE_LINES - len(tail), 0)
+    return list(dict.fromkeys(lines))[:room] + tail
 
 
 def _build_edit_prompt(backend: "LibraryBackend", pinned: dict[str, Any]) -> str:
@@ -518,6 +666,11 @@ class FinTycheCore:
         # Who runs generated code: `_MODE_ASK`, `_MODE_AUTO`, or `_MODE_MANUAL`.
         self._execution_mode = execution_mode
 
+        # In auto mode, how many times failed code is fixed and re-run before
+        # FinTyche reports the error and waits for the user.
+        setting = _env_int(_MAX_AUTO_FIXES_ENV)
+        self._max_auto_fixes = _DEFAULT_MAX_AUTO_FIXES if setting is None else setting
+
     @contextlib.asynccontextmanager
     async def _working_status(self):
         """Show a cycling "is working ..." indicator with elapsed seconds
@@ -728,6 +881,35 @@ class FinTycheCore:
             )
         self.send_message(f"Okay, not running it.{hint}")
 
+    async def _acompletion(
+        self, model_id: str, model_kwargs: dict, messages: list[dict], kind: str
+    ) -> tuple[Any, Optional[int]]:
+        """`litellm.acompletion` with a max_tokens sized for `kind`, retried once
+        at the model's own limit if the reply is cut off (`_output_token_plan`).
+
+        Returns `(response, cut_off_at)`: `cut_off_at` is None if the reply
+        finished, else the max_tokens it hit (0 if none was sent).
+        """
+        import litellm
+
+        kwargs, retry_at = _output_token_plan(model_id, model_kwargs, kind)
+        response = await litellm.acompletion(model=model_id, messages=messages, **kwargs)
+        if _finish_reason(response) == "length" and retry_at is not None:
+            self.log.info(
+                "Reply from '%s' was cut off at %s tokens; retrying with %s.",
+                model_id, kwargs.get("max_tokens"), retry_at,
+            )
+            try:
+                response = await litellm.acompletion(
+                    model=model_id, messages=messages, **{**kwargs, "max_tokens": retry_at}
+                )
+                kwargs["max_tokens"] = retry_at
+            except Exception:  # e.g. throttled: report the cut-off reply instead
+                self.log.warning("Retry with %s tokens failed.", retry_at, exc_info=True)
+        if _finish_reason(response) == "length":
+            return response, kwargs.get("max_tokens") or 0
+        return response, None
+
     async def _classify_run_intent(self, body: str) -> Optional[dict[str, str]]:
         """Ask the model whether `body` accepts or declines running `_last_doc`.
 
@@ -740,7 +922,7 @@ class FinTycheCore:
         if last is None:
             return None
         try:
-            import litellm
+            import litellm  # noqa: F401 - only checks it is installed
         except ImportError:
             return None
         model_id, model_kwargs = self._resolve_model()
@@ -755,13 +937,14 @@ class FinTycheCore:
         problem = last.get("prompt") or "(no word problem yet)"
         request = f"{offered} `{last['name']}` for: {problem}\n\nMessage: {body}"
         try:
-            response = await litellm.acompletion(
-                model=model_id,
-                messages=[
+            response, _ = await self._acompletion(
+                model_id,
+                model_kwargs,
+                [
                     {"role": "system", "content": _RUN_INTENT_SYSTEM_PROMPT},
                     {"role": "user", "content": request},
                 ],
-                **model_kwargs,
+                "short",
             )
             raw = response.choices[0].message.content
         except Exception:
@@ -962,7 +1145,7 @@ class FinTycheCore:
         wrong, in which case an explanatory message has already been sent.
         """
         try:
-            import litellm
+            import litellm  # noqa: F401 - only checks it is installed
         except ImportError:
             self._send_notice(
                 "failed",
@@ -978,13 +1161,14 @@ class FinTycheCore:
             return None
 
         try:
-            response = await litellm.acompletion(
-                model=model_id,
-                messages=[
+            response, cut_off_at = await self._acompletion(
+                model_id,
+                model_kwargs,
+                [
                     {"role": "system", "content": backend.doc_resolution_prompt},
                     {"role": "user", "content": f"Word problem: {prompt_text}"},
                 ],
-                **model_kwargs,
+                "short",
             )
             raw = response.choices[0].message.content
         except Exception as e:
@@ -996,6 +1180,9 @@ class FinTycheCore:
             return None
 
         parsed = _parse_doc_resolution(raw)
+        if parsed is None and cut_off_at is not None:
+            self._send_notice("failed", _cut_off_note(cut_off_at))
+            return None
         if parsed is None:
             self._send_notice(
                 "failed",
@@ -1124,6 +1311,10 @@ class FinTycheCore:
             return error
         except Exception as e:
             error = f"{type(e).__name__}: {e}"
+            where = failing_line(e, code)
+            if where is not None:
+                # Which call failed, so the fix (and the reader) need not guess.
+                error += f"\n(raised at line {where[0]}: `{where[1]}`)"
             self._on_run(RunOutcome(backend.key, name, code, prompt_text, error=error))
             self.send_message(
                 f"{prefix}**Error running the generated code for `{name}`:** "
@@ -1203,7 +1394,7 @@ class FinTycheCore:
         Shared by the `run` and `notebook` commands.
         """
         try:
-            import litellm
+            import litellm  # noqa: F401 - only checks it is installed
         except ImportError:
             self._send_notice(
                 "failed",
@@ -1233,8 +1424,8 @@ class FinTycheCore:
         ]
         self.set_status("is writing code...")
         try:
-            response = await litellm.acompletion(
-                model=model_id, messages=messages, **model_kwargs
+            response, cut_off_at = await self._acompletion(
+                model_id, model_kwargs, messages, "code"
             )
             raw = response.choices[0].message.content
         except Exception as e:
@@ -1245,6 +1436,9 @@ class FinTycheCore:
             self.clear_status()
 
         parsed = _parse_extraction_response(raw)
+        if parsed is None and cut_off_at is not None:
+            self._send_notice("failed", f"No code for `{name}`: {_cut_off_note(cut_off_at)}")
+            return None
         if parsed is None:
             self._send_notice(
                 "failed",
@@ -1326,6 +1520,71 @@ class FinTycheCore:
         else:
             self._pinned["error"] = self._execute_snippet(
                 backend, name, code, prompt_text, note=note
+            )
+            await self._auto_fix(backend, name, prompt_text)
+
+    async def _auto_fix(self, backend: LibraryBackend, name: str, prompt_text: str) -> None:
+        """In auto mode, fix and re-run failed code without waiting to be asked.
+
+        Each round is the same edit the user would get by asking for a fix: the
+        model edits the pinned code given its error and the library's real
+        signatures. Only in auto mode, where the user has already agreed to
+        FinTyche running generated code; in ask mode they confirmed one exact
+        program, so a rewrite is not run unseen. Stops after
+        `self._max_auto_fixes` rounds, on a clarifying question (asked, as for
+        any run), when the fix changes nothing, or on an error no code edit can
+        fix (library not installed, a timeout).
+        """
+        if self._execution_mode != _MODE_AUTO:
+            return
+        # No code edit installs a library, and a timed-out run can't be retried
+        # within the message's time.
+        unfixable = (f"{backend.tools.Unavailable.__name__}:", "TimeoutError:")
+        limit = self._max_auto_fixes
+
+        def needs_fix() -> bool:
+            pinned = self._pinned
+            return bool(pinned and pinned["error"] and not pinned["error"].startswith(unfixable))
+
+        for attempt in range(1, limit + 1):
+            if not needs_fix():
+                return
+            pinned = self._pinned
+            assert pinned is not None
+            parsed = await self._extract_snippet(backend, name, prompt_text, base=pinned)
+            if parsed is None:  # `_extract_snippet` has said why
+                return
+            if parsed["status"] == "missing":
+                # The fix needs something only the user knows: ask, and let the
+                # answer carry on the run, as for any other run.
+                self._pending_confirm = False
+                self._pending_run = {
+                    "backend": backend.key,
+                    "kind": "run",
+                    "name": name,
+                    "prompt": prompt_text,
+                    "filename": None,
+                }
+                self.send_message(parsed["question"])
+                return
+            if parsed["code"].strip() == pinned["code"].strip():
+                self.send_message(
+                    "**Automatic fixing stopped:** the model returned the same "
+                    "code, which would fail the same way. Ask me to fix it with "
+                    "more detail, or change the word problem."
+                )
+                return
+            pinned.update(code=parsed["code"], error=None)
+            changes = parsed.get("changes") or "edited the code to fix the error"
+            note = f"**Automatic fix {attempt} of {limit}:** {changes}"
+            pinned["error"] = self._execute_snippet(
+                backend, name, parsed["code"], prompt_text, note=note
+            )
+        if limit and needs_fix():
+            fixes = "fix" if limit == 1 else "fixes"
+            self.send_message(
+                f"**Stopped after {limit} automatic {fixes}; the code still fails.** "
+                "Ask me to fix it to try again, or change the word problem."
             )
 
     def _send_proposal(
@@ -1503,9 +1762,11 @@ class FinTycheCore:
         except Exception:  # unknown model, missing litellm, lookup failure
             info = {}
         window = info.get("max_input_tokens") or _MODEL_CONTEXT_FALLBACK
-        # Reserve room for the reply: the user's own max_tokens if set, else the
-        # model's output size, capped so a 64k output window doesn't dominate.
-        reserve = model_kwargs.get("max_tokens") or min(
+        # Reserve room for the reply: the max_tokens a chat call sends (see
+        # `_output_token_plan`), else the model's output size, capped so a 64k
+        # output window doesn't dominate.
+        sent, _ = _output_token_plan(model_id, model_kwargs, "chat")
+        reserve = sent.get("max_tokens") or min(
             info.get("max_output_tokens") or _RESPONSE_TOKEN_RESERVE,
             _RESPONSE_RESERVE_CAP,
         )
@@ -1601,10 +1862,13 @@ class FinTycheCore:
         )
 
         collected: list[str] = []
+        finish: list[Optional[str]] = []
+        # Not retried when cut off: the start of the reply is already on screen.
+        chat_kwargs, _ = _output_token_plan(model_id, model_kwargs, "chat")
 
         async def token_stream():
             response = await litellm.acompletion(
-                model=model_id, messages=chat_messages, stream=True, **model_kwargs
+                model=model_id, messages=chat_messages, stream=True, **chat_kwargs
             )
             async for chunk in response:
                 try:
@@ -1613,6 +1877,9 @@ class FinTycheCore:
                     delta = None
                 if delta:
                     collected.append(delta)
+                reason = _finish_reason(chunk)
+                if reason:
+                    finish.append(reason)
                 yield chunk
 
         try:
@@ -1623,6 +1890,8 @@ class FinTycheCore:
             return
 
         reply = "".join(collected)
+        if finish and finish[-1] == "length":
+            self.send_message(f"_{_cut_off_note(chat_kwargs.get('max_tokens'))}_")
         self._append_pair(user_message, reply)
         if self._remember_suggested_run(reply) and self._execution_mode != _MODE_MANUAL:
             # Write the suggested command's code now: ask mode shows it with the

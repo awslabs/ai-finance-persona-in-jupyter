@@ -1,0 +1,211 @@
+210 runs to do (0 already in runs.jsonl)
+[1/210] T1_lookback            haiku-5.5     run 3: ok 17.223821667049855
+[2/210] T1_lookback            haiku-5.5     run 2: ok 17.16571057998992
+[3/210] T1_lookback            haiku-5.5     run 1: ok 17.16571057998992
+[4/210] T1_lookback            haiku-5.5     run 0: ok 17.16571057998992
+[5/210] T1_lookback            haiku-5.5     run 4: ok 17.16571057998992
+[6/210] T1_lookback            haiku-5.5     run 5: ok 17.16571057998992
+[7/210] T1_lookback            haiku-5.5     run 7: ok 17.16571057998992
+[8/210] T1_lookback            haiku-5.5     run 6: ok 17.16571057998992
+[9/210] T1_lookback            haiku-5.5     run 8: ok 17.16571057998992
+[10/210] T1_lookback            haiku-5.5     run 9: ok 17.223821667049855
+[11/210] T1p_lookback_pinned    haiku-5.5     run 1: ok 17.223821667049855
+[12/210] T1p_lookback_pinned    haiku-5.5     run 0: ok 17.223821667049855
+[13/210] T1p_lookback_pinned    haiku-5.5     run 2: ok 17.223821667049855
+[14/210] T1p_lookback_pinned    haiku-5.5     run 3: ok 17.223821667049855
+[15/210] T1p_lookback_pinned    haiku-5.5     run 4: ok 17.223821667049855
+[16/210] T1p_lookback_pinned    haiku-5.5     run 5: ok 17.223821667049855
+[17/210] T1p_lookback_pinned    haiku-5.5     run 7: ok {'price': 17.223821667049855, 'inputs': {'evaluation_date': 
+[18/210] T1p_lookback_pinned    haiku-5.5     run 9: ok 17.223821667049855
+[19/210] T1p_lookback_pinned    haiku-5.5     run 6: ok 17.223821667049855
+[20/210] T1p_lookback_pinned    haiku-5.5     run 8: ok 17.223821667049855
+[21/210] T2_european            haiku-5.5     run 1: ok 8.941175726631439
+[22/210] T2_european            haiku-5.5     run 3: ok 8.941175726631439
+[23/210] T2_european            haiku-5.5     run 0: ok 8.941175726631439
+[24/210] T2_european            haiku-5.5     run 2: ok 8.95750450994424
+[25/210] T2_european            haiku-5.5     run 5: ok 8.941175726631439
+[26/210] T2_european            haiku-5.5     run 6: ok 8.941175726631439
+[27/210] T2_european            haiku-5.5     run 4: ok 8.941175726631439
+[28/210] T2_european            haiku-5.5     run 7: ok 8.941175726631439
+[29/210] T3_american            haiku-5.5     run 1: ok 10.64266993420331
+[30/210] T2_european            haiku-5.5     run 9: ok 8.941175726631439
+[31/210] T2_european            haiku-5.5     run 8: ok 8.941175726631439
+[32/210] T3_american            haiku-5.5     run 0: ok 10.64266993420331
+[33/210] T3_american            haiku-5.5     run 2: ok 10.650828881131144
+[34/210] T3_american            haiku-5.5     run 3: ok 10.641420886800388
+[35/210] T3_american            haiku-5.5     run 5: ok 10.64266993420331
+[36/210] T3_american            haiku-5.5     run 4: ok 10.619298143925851
+[37/210] T3_american            haiku-5.5     run 6: ok 10.64266993420331
+[38/210] T3_american            haiku-5.5     run 7: ok 10.649503384867144
+[39/210] T3_american            haiku-5.5     run 8: ok 10.64266993420331
+[40/210] T3_american            haiku-5.5     run 9: ok 10.64266993420331
+[41/210] T4_barrier             haiku-5.5     run 0: ok 9.119283751872079
+[42/210] T4_barrier             haiku-5.5     run 1: ok 9.119283751872079
+[43/210] T4_barrier             haiku-5.5     run 2: ok 9.11122061742459
+[44/210] T4_barrier             haiku-5.5     run 3: ok 9.11122061742459
+[45/210] T4_barrier             haiku-5.5     run 4: ok 9.11122061742459
+[46/210] T4_barrier             haiku-5.5     run 6: ok 9.11122061742459
+[47/210] T4_barrier             haiku-5.5     run 5: ok 9.11122061742459
+[48/210] T4_barrier             haiku-5.5     run 7: ok 9.11122061742459
+[49/210] T4_barrier             haiku-5.5     run 8: ok 9.11122061742459
+[50/210] T4_barrier             haiku-5.5     run 9: ok 9.11122061742459
+[51/210] T5_asian               haiku-5.5     run 0: ok 6.989139635000321
+[52/210] T5_asian               haiku-5.5     run 1: ok 6.986354196472415
+[53/210] T5_asian               haiku-5.5     run 2: ok 6.986354196472415
+[54/210] T5_asian               haiku-5.5     run 4: ok 6.984545699988838
+[55/210] T5_asian               haiku-5.5     run 3: ok 6.986354196472415
+[56/210] T5_asian               haiku-5.5     run 5: ok 6.986354196472415
+[57/210] T5_asian               haiku-5.5     run 6: ok 7.016795281732202
+[58/210] T5_asian               haiku-5.5     run 7: ok 6.987820517351494
+[59/210] T5_asian               haiku-5.5     run 8: ok 6.984545699988838
+[60/210] T5_asian               haiku-5.5     run 9: ok 7.029008704917246
+[61/210] T6_black_litterman     haiku-5.5     run 0: ok {'weights': {'AAPL': 0.2813, 'MSFT': 0.06807, 'GOOG': 0.3015
+[62/210] T6_black_litterman     haiku-5.5     run 1: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[63/210] T6_black_litterman     haiku-5.5     run 2: ok {'data_source': 'yfinance', 'RF': 0.04213000297546387, 'delt
+[64/210] T6_black_litterman     haiku-5.5     run 3: ok {'risk_free_rate': 0.04213000297546387, 'delta': 3.376996556
+[65/210] T6_black_litterman     haiku-5.5     run 4: ok {'RF': 0.04213000297546387, 'delta': 3.376996556851942, 'pri
+[66/210] T6_black_litterman     haiku-5.5     run 5: ok {'data_source': 'yfinance', 'RF': 0.04213000297546387, 'delt
+[67/210] T6_black_litterman     haiku-5.5     run 6: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[68/210] T6_black_litterman     haiku-5.5     run 7: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[69/210] T6_black_litterman     haiku-5.5     run 9: ok {'risk_free_rate': 0.04213000297546387, 'delta': 3.376996556
+[70/210] T1_lookback            gpt-oss-120b  run 1: ok 17.223821667049855
+[71/210] T6_black_litterman     haiku-5.5     run 8: ok {'data_source': 'yfinance; RF from ^IRX', 'RF': 0.0421300029
+[72/210] T1_lookback            gpt-oss-120b  run 0: ok 17.223821667049855
+[73/210] T1_lookback            gpt-oss-120b  run 3: ok 17.223821667049855
+[74/210] T1_lookback            gpt-oss-120b  run 5: ok 17.223821667049855
+[75/210] T1_lookback            gpt-oss-120b  run 4: ok 17.223821667049855
+[76/210] T1_lookback            gpt-oss-120b  run 2: error None
+[77/210] T1_lookback            gpt-oss-120b  run 6: ok 17.223821667049855
+[78/210] T1_lookback            gpt-oss-120b  run 9: ok 17.223821667049855
+[79/210] T1_lookback            gpt-oss-120b  run 7: ok 17.223821667049855
+[80/210] T1p_lookback_pinned    gpt-oss-120b  run 0: ok 17.223821667049855
+[81/210] T1_lookback            gpt-oss-120b  run 8: ok 17.223821667049855
+[82/210] T1p_lookback_pinned    gpt-oss-120b  run 1: ok 17.223821667049855
+[83/210] T1p_lookback_pinned    gpt-oss-120b  run 2: ok 17.223821667049855
+[84/210] T1p_lookback_pinned    gpt-oss-120b  run 3: error None
+[85/210] T1p_lookback_pinned    gpt-oss-120b  run 6: ok 17.223821667049855
+[86/210] T1p_lookback_pinned    gpt-oss-120b  run 5: ok 17.223821667049855
+[87/210] T1p_lookback_pinned    gpt-oss-120b  run 4: error None
+[88/210] T1p_lookback_pinned    gpt-oss-120b  run 7: error None
+[89/210] T1p_lookback_pinned    gpt-oss-120b  run 9: ok 17.223821667049855
+[90/210] T1p_lookback_pinned    gpt-oss-120b  run 8: ok 17.223821667049855
+[91/210] T2_european            gpt-oss-120b  run 0: ok 8.941175726631439
+[92/210] T2_european            gpt-oss-120b  run 1: ok 8.941175726631439
+[93/210] T2_european            gpt-oss-120b  run 4: ok 8.941175726631439
+[94/210] T2_european            gpt-oss-120b  run 5: ok 8.941175726631439
+[95/210] T2_european            gpt-oss-120b  run 2: ok 8.941175726631439
+[96/210] T2_european            gpt-oss-120b  run 7: ok 8.941175726631439
+[97/210] T2_european            gpt-oss-120b  run 3: ok 8.941175726631439
+[98/210] T2_european            gpt-oss-120b  run 8: ok 8.941175726631439
+[99/210] T2_european            gpt-oss-120b  run 6: error None
+[100/210] T2_european            gpt-oss-120b  run 9: error None
+[101/210] T3_american            gpt-oss-120b  run 2: ok 10.641420886800388
+[102/210] T3_american            gpt-oss-120b  run 1: ok 10.643169607151071
+[103/210] T3_american            gpt-oss-120b  run 0: ok 10.619298143925851
+[104/210] T3_american            gpt-oss-120b  run 3: ok 10.631599508118107
+[105/210] T3_american            gpt-oss-120b  run 5: ok 10.619298143925851
+[106/210] T3_american            gpt-oss-120b  run 6: ok 10.641420886800388
+[107/210] T3_american            gpt-oss-120b  run 4: ok 10.641420886800388
+[108/210] T3_american            gpt-oss-120b  run 8: ok 10.643169607151071
+[109/210] T3_american            gpt-oss-120b  run 7: ok 10.619298143925851
+[110/210] T3_american            gpt-oss-120b  run 9: ok 10.619298143925851
+[111/210] T4_barrier             gpt-oss-120b  run 0: ok 9.11122061742459
+[112/210] T4_barrier             gpt-oss-120b  run 1: ok 9.11122061742459
+[113/210] T4_barrier             gpt-oss-120b  run 3: ok 9.11122061742459
+[114/210] T4_barrier             gpt-oss-120b  run 2: ok 9.11122061742459
+[115/210] T4_barrier             gpt-oss-120b  run 7: ok 9.11122061742459
+[116/210] T4_barrier             gpt-oss-120b  run 4: ok 9.11122061742459
+[117/210] T4_barrier             gpt-oss-120b  run 6: ok 9.11122061742459
+[118/210] T4_barrier             gpt-oss-120b  run 8: ok 9.061071795627038
+[119/210] T4_barrier             gpt-oss-120b  run 5: ok 9.11122061742459
+[120/210] T4_barrier             gpt-oss-120b  run 9: ok 9.11122061742459
+[121/210] T5_asian               gpt-oss-120b  run 0: ok 6.984545699988838
+[122/210] T5_asian               gpt-oss-120b  run 3: ok 6.984545699988838
+[123/210] T5_asian               gpt-oss-120b  run 2: ok 6.984545699988838
+[124/210] T5_asian               gpt-oss-120b  run 1: ok 6.9985996731230395
+[125/210] T5_asian               gpt-oss-120b  run 4: error None
+[126/210] T5_asian               gpt-oss-120b  run 5: error None
+[127/210] T5_asian               gpt-oss-120b  run 6: error None
+[128/210] T5_asian               gpt-oss-120b  run 7: ok 6.9985996731230395
+[129/210] T5_asian               gpt-oss-120b  run 8: ok 6.984545699988838
+[130/210] T5_asian               gpt-oss-120b  run 9: ok 6.9985996731230395
+[131/210] T6_black_litterman     gpt-oss-120b  run 0: missing None
+[132/210] T6_black_litterman     gpt-oss-120b  run 1: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[133/210] T6_black_litterman     gpt-oss-120b  run 4: answered None
+[134/210] T6_black_litterman     gpt-oss-120b  run 3: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[135/210] T6_black_litterman     gpt-oss-120b  run 2: failed None
+[136/210] T6_black_litterman     gpt-oss-120b  run 8: ok {'weights': {'AAPL': 0.2813, 'MSFT': 0.06807, 'GOOG': 0.3015
+[137/210] T6_black_litterman     gpt-oss-120b  run 5: error None
+[138/210] T6_black_litterman     gpt-oss-120b  run 6: error None
+[139/210] T6_black_litterman     gpt-oss-120b  run 7: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[140/210] T1_lookback            gpt-oss-20b   run 1: ok 17.223821667049855
+[141/210] T6_black_litterman     gpt-oss-120b  run 9: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[142/210] T1_lookback            gpt-oss-20b   run 2: ok 17.223821667049855
+[143/210] T1_lookback            gpt-oss-20b   run 0: error None
+[144/210] T1_lookback            gpt-oss-20b   run 3: ok 17.37013317413491
+[145/210] T1_lookback            gpt-oss-20b   run 5: error None
+[146/210] T1_lookback            gpt-oss-20b   run 4: error None
+[147/210] T1_lookback            gpt-oss-20b   run 7: ok 17.223821667049855
+[148/210] T1_lookback            gpt-oss-20b   run 8: ok 17.37013317413491
+[149/210] T1_lookback            gpt-oss-20b   run 6: error None
+[150/210] T1p_lookback_pinned    gpt-oss-20b   run 0: error None
+[151/210] T1_lookback            gpt-oss-20b   run 9: error None
+[152/210] T1p_lookback_pinned    gpt-oss-20b   run 1: ok 17.223821667049855
+[153/210] T1p_lookback_pinned    gpt-oss-20b   run 3: ok 17.223821667049855
+[154/210] T1p_lookback_pinned    gpt-oss-20b   run 2: ok 17.197023099484895
+[155/210] T1p_lookback_pinned    gpt-oss-20b   run 4: error None
+[156/210] T1p_lookback_pinned    gpt-oss-20b   run 5: ok 17.223821667049855
+[157/210] T1p_lookback_pinned    gpt-oss-20b   run 7: ok 17.223821667049855
+[158/210] T2_european            gpt-oss-20b   run 0: ok 8.941175726631439
+[159/210] T1p_lookback_pinned    gpt-oss-20b   run 6: error None
+[160/210] T2_european            gpt-oss-20b   run 1: ok 8.95750450994424
+[161/210] T2_european            gpt-oss-20b   run 2: ok 8.941175726631439
+[162/210] T1p_lookback_pinned    gpt-oss-20b   run 8: ok 17.223821667049855
+[163/210] T2_european            gpt-oss-20b   run 5: ok 8.941175726631439
+[164/210] T1p_lookback_pinned    gpt-oss-20b   run 9: error None
+[165/210] T2_european            gpt-oss-20b   run 3: ok 9.023748892423873
+[166/210] T2_european            gpt-oss-20b   run 7: ok 8.941175726631439
+[167/210] T2_european            gpt-oss-20b   run 6: ok 8.90045027527917
+[168/210] T2_european            gpt-oss-20b   run 8: ok 8.973813375901665
+[169/210] T2_european            gpt-oss-20b   run 4: error None
+[170/210] T2_european            gpt-oss-20b   run 9: ok 8.941175726631439
+[171/210] T3_american            gpt-oss-20b   run 1: error None
+[172/210] T3_american            gpt-oss-20b   run 2: error None
+[173/210] T3_american            gpt-oss-20b   run 0: error None
+[174/210] T3_american            gpt-oss-20b   run 4: error None
+[175/210] T3_american            gpt-oss-20b   run 7: ok 10.660809593033887
+[176/210] T3_american            gpt-oss-20b   run 3: error None
+[177/210] T3_american            gpt-oss-20b   run 5: ok 10.619298143925851
+[178/210] T3_american            gpt-oss-20b   run 6: error None
+[179/210] T3_american            gpt-oss-20b   run 8: error None
+[180/210] T4_barrier             gpt-oss-20b   run 0: failed None
+[181/210] T3_american            gpt-oss-20b   run 9: error None
+[182/210] T4_barrier             gpt-oss-20b   run 3: ok 9.11122061742459
+[183/210] T4_barrier             gpt-oss-20b   run 2: error None
+[184/210] T4_barrier             gpt-oss-20b   run 1: error None
+[185/210] T4_barrier             gpt-oss-20b   run 6: ok 9.151899071462807
+[186/210] T4_barrier             gpt-oss-20b   run 7: ok 9.061071795627038
+[187/210] T4_barrier             gpt-oss-20b   run 4: ok 9.061071795627038
+[188/210] T4_barrier             gpt-oss-20b   run 5: ok 9.151899071462807
+[189/210] T4_barrier             gpt-oss-20b   run 8: ok 9.11122061742459
+[190/210] T4_barrier             gpt-oss-20b   run 9: ok 9.11122061742459
+[191/210] T5_asian               gpt-oss-20b   run 0: error None
+[192/210] T5_asian               gpt-oss-20b   run 1: error None
+[193/210] T5_asian               gpt-oss-20b   run 4: ok 7.051328009696714
+[194/210] T5_asian               gpt-oss-20b   run 2: error None
+[195/210] T5_asian               gpt-oss-20b   run 3: error None
+[196/210] T5_asian               gpt-oss-20b   run 6: error None
+[197/210] T5_asian               gpt-oss-20b   run 7: error None
+[198/210] T5_asian               gpt-oss-20b   run 5: error None
+[199/210] T6_black_litterman     gpt-oss-20b   run 0: answered None
+[200/210] T5_asian               gpt-oss-20b   run 9: error None
+[201/210] T6_black_litterman     gpt-oss-20b   run 3: answered None
+[202/210] T6_black_litterman     gpt-oss-20b   run 2: answered None
+[203/210] T6_black_litterman     gpt-oss-20b   run 5: error None
+[204/210] T5_asian               gpt-oss-20b   run 8: error None
+[205/210] T6_black_litterman     gpt-oss-20b   run 6: answered None
+[206/210] T6_black_litterman     gpt-oss-20b   run 1: error None
+[207/210] T6_black_litterman     gpt-oss-20b   run 4: ok {'risk_free_rate': 0.04213000297546387, 'posterior_returns':
+[208/210] T6_black_litterman     gpt-oss-20b   run 8: ok {'weights': {'AAPL': 0.0, 'MSFT': 0.0, 'GOOG': 0.0, 'META': 
+[209/210] T6_black_litterman     gpt-oss-20b   run 7: ok {'weights': {'AAPL': 0.24918, 'MSFT': 0.0, 'GOOG': 0.36473, 
+[210/210] T6_black_litterman     gpt-oss-20b   run 9: error None
