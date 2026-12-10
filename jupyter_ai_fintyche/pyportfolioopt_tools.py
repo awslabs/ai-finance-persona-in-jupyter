@@ -30,6 +30,7 @@ from contextlib import redirect_stdout
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from .snippet_checks import explain_missing_name, parse_snippet
 from .market_data import (
     EXCEPTION_BUILTINS,
     YFINANCE_MISSING_MESSAGE,
@@ -359,9 +360,15 @@ def run_snippet(code: str) -> tuple[Any, str]:
         # not defined`, which reads like a code bug rather than a missing extra.
         raise PyPortfolioOptUnavailable(YFINANCE_MISSING_MESSAGE)
 
+    # A syntax error quotes the bad line; a missing library name is reported
+    # with every other unknown name in the code and the closest real ones.
+    tree, compiled = parse_snippet(code)
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        exec(code, namespace)  # noqa: S102 - restricted builtins above
+        try:
+            exec(compiled, namespace)  # noqa: S102 - restricted builtins above
+        except AttributeError as e:
+            raise explain_missing_name(e, tree, namespace["pypfopt"], ("pypfopt",), "PyPortfolioOpt")
     if "result" not in namespace:
         raise ValueError(
             "The generated code ran but never assigned a `result` variable, so "

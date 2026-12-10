@@ -1,0 +1,59 @@
+{
+  "fetched": "2026-12-09",
+  "source": "https://www.coggit.com/freetools",
+  "options": {
+    "European call": {
+      "coggit_page": "European Option Pricing",
+      "inputs": {
+        "Stock Price": 100,
+        "Strike Price": 105,
+        "Term (years)": 1,
+        "Interest Rate": 0.05,
+        "Dividend Yield": 0.02,
+        "Volatility": 0.25
+      },
+      "price": 8.9411757266314
+    },
+    "American put": {
+      "coggit_page": "American Option Pricing",
+      "inputs": {
+        "Stock Price": 100,
+        "Strike Price": 105,
+        "Term (years)": 1,
+        "Interest Rate": 0.05,
+        "Dividend Yield": 0,
+        "Volatility": 0.25
+      },
+      "price": 10.619298143926
+    },
+    "Down-and-out call": {
+      "coggit_page": "Barrier Option Pricing",
+      "inputs": {
+        "Stock Price": 100,
+        "Strike Price": 100,
+        "Term (years)": 1,
+        "Interest Rate": 0.05,
+        "Dividend Yield": 0,
+        "Volatility": 0.25,
+        "Barrier": 90,
+        "Rebate": 0
+      },
+      "price": 9.1112206174246
+    },
+    "Geometric Asian call": {
+      "coggit_page": "Geometric Asian Option Prices",
+      "inputs": {
+        "Stock Price": 100,
+        "Strike Price": 100,
+        "Term (years)": 1,
+        "Time between Averaging Points": 0.08333333333333333,
+        "Number of Averaging Points": 12,
+        "First Averaging Point": 0.08333333333333333,
+        "Interest Rate": 0.05,
+        "Dividend Yield": 0,
+        "Volatility": 0.25
+      },
+      "price": 6.9907314156875
+    }
+  }
+}
